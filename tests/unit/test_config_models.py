@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from daily_dash.config import NewsProfile
+from daily_dash.config import FuturesPresentationConfig, NewsProfile
 
 
 def test_news_profile_validates() -> None:
@@ -122,3 +122,17 @@ def test_x_watchlist_profile_and_source_set_load() -> None:
         "DeItaone",
         "elerianm",
     ]
+
+
+def test_futures_presentation_threshold_defaults_validates_and_loads() -> None:
+    from pathlib import Path
+
+    from daily_dash.config.loader import load_futures_profile
+
+    assert FuturesPresentationConfig().change_highlight_threshold_pct == 1.0
+    with pytest.raises(ValidationError):
+        FuturesPresentationConfig(change_highlight_threshold_pct=-0.1)
+
+    root = Path(__file__).resolve().parents[2]
+    profile = load_futures_profile(root / "config/profiles/futures.yaml")
+    assert profile.presentation.change_highlight_threshold_pct == 1.0

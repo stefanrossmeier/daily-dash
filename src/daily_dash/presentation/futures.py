@@ -5,31 +5,31 @@ from zoneinfo import ZoneInfo
 from daily_dash.config import FuturesProfile
 from daily_dash.contracts import ArtifactFormat, ReportArtifact
 from daily_dash.contracts.futures import FuturesReportData
+from daily_dash.presentation.indicator import format_move_indicator, format_move_value
 
 
 def _format_number(value: float | None, decimals: int) -> str:
     return "—" if value is None else f"{value:.{decimals}f}"
 
 
-def _format_change(value: float | None) -> str:
-    return "—" if value is None else f"{value:+.2f}%"
-
-
-def _build_table(headers: list[str], rows: list[list[str]]) -> str:
-    widths = [len(header) for header in headers]
+def _build_table(headers: list[str], rows: list[list[str]], indicators: list[str]) -> str:
+    widths = [max(width, len(header)) for width, header in zip([10, 8, 6], headers, strict=True)]
     for row in rows:
         for index, column in enumerate(row):
             widths[index] = max(widths[index], len(column))
     lines = ["```"]
-    lines.append("   ".join(headers[index].ljust(widths[index]) for index in range(len(headers))))
+    lines.append(
+        "   ".join(headers[index].ljust(widths[index]) for index in range(len(headers))).rstrip()
+    )
     lines.append("   ".join("-" * width for width in widths))
-    for row in rows:
-        lines.append(
-            "   ".join(
-                column.rjust(widths[index]) if index in {1, 2} else column.ljust(widths[index])
-                for index, column in enumerate(row)
-            )
+    for row, indicator in zip(rows, indicators, strict=True):
+        line = "   ".join(
+            column.rjust(widths[index]) if index in {1, 2} else column.ljust(widths[index])
+            for index, column in enumerate(row)
         )
+        if indicator:
+            line += f" {indicator}"
+        lines.append(line.rstrip())
     lines.append("```")
     return "\n".join(lines)
 
@@ -42,15 +42,23 @@ def render_futures_report(report: FuturesReportData, profile: FuturesProfile) ->
         [
             quote.name,
             _format_number(quote.last, quote.price_decimals),
-            _format_change(quote.change_pct),
+            format_move_value(quote.change_pct),
         ]
+        for quote in report.quotes
+    ]
+    indicators = [
+        format_move_indicator(quote.change_pct, presentation.change_highlight_threshold_pct)
         for quote in report.quotes
     ]
     lines = [
         f"*{presentation.title}*  _({timestamp} Berlin)_",
         "",
-        _build_table(["Asset", "Last", "Δ%"], rows),
+        _build_table(["Asset", "Last", "Δ%"], rows, indicators),
         "_TradingView 1h bars. Δ% vs prior daily close._",
+        (
+            f"_Move circles: green = up {presentation.change_highlight_threshold_pct}% "
+            f"or more, red = down {presentation.change_highlight_threshold_pct}% or more._"
+        ),
     ]
 
     if report.issues and presentation.data_issue_limit > 0:

@@ -566,6 +566,7 @@ class FuturesPresentationConfig(BaseModel):
 
     title: str = Field(default="Futures Snapshot", min_length=1)
     timezone: str = Field(default="Europe/Berlin", min_length=1)
+    change_highlight_threshold_pct: float = Field(default=1.0, ge=0.0)
     data_issue_limit: int = Field(default=8, ge=0, le=100)
 
     @field_validator("timezone")

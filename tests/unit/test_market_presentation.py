@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from daily_dash.config import MarketsProfile
 from daily_dash.contracts import MarketGroup, MarketReportData, ProcessedMarketAsset
-from daily_dash.presentation.markets import render_markets_report
+from daily_dash.presentation.markets import _build_table, render_markets_report
 
 
 def _profile() -> MarketsProfile:
@@ -42,11 +42,27 @@ def test_market_report_preserves_legacy_presentation_elements() -> None:
                 name="BTC",
                 symbol="BTC-USD",
                 group=MarketGroup.CRYPTO,
-                last=100000.0,
+                last=99999.0,
                 change_pct=-1.5,
                 ath_label="Bitcoin",
                 ath_symbol="BTC-USD",
                 ath_distance_pct=-12.34,
+            ),
+            ProcessedMarketAsset(
+                asset_id="dax",
+                name="DAX",
+                symbol="^GDAXI",
+                group=MarketGroup.INDICES,
+                last=100.0,
+                change_pct=0.5,
+            ),
+            ProcessedMarketAsset(
+                asset_id="unavailable",
+                name="LongName10",
+                symbol="MISSING",
+                group=MarketGroup.INDICES,
+                last=None,
+                change_pct=None,
             ),
         ],
         issues=["Example: no prev close"],
@@ -57,9 +73,36 @@ def test_market_report_preserves_legacy_presentation_elements() -> None:
     assert "*Market Snapshot*" in artifact.content
     assert "EURUSD" in artifact.content
     assert "1.1723" in artifact.content
-    assert "🟢+1.20%" in artifact.content
-    assert "🔴-1.50%" in artifact.content
+    table_lines = artifact.content.split("```\n", 1)[1].split("\n```", 1)[0].splitlines()
+    assert table_lines[0] == "Asset        Last       Δ%"
+    assert "vs Close" not in table_lines[0]
+    assert table_lines[2].rstrip().endswith("+1.20% 🟢")
+    assert "🟢" not in table_lines[2].rsplit(" ", 1)[0]
+    assert table_lines[3].rstrip().endswith("-1.50% 🔴")
+    assert "🔴" not in table_lines[3].rsplit(" ", 1)[0]
+    assert table_lines[4].rstrip().endswith("+0.50%")
+    assert not table_lines[4].rstrip().endswith(("🟢", "🔴"))
+    assert table_lines[5].rstrip().endswith("—")
+    assert not table_lines[5].rstrip().endswith(("🟢", "🔴"))
+    assert all(line == line.rstrip() for line in table_lines)
+    assert all(_display_width(line) <= 33 for line in table_lines[2:] if line.strip())
+    assert "_Move circles: green = up 1.0% or more, red = down 1.0% or more._" in artifact.content
     assert "*Distance to ATH*" in artifact.content
     assert "Bitcoin" in artifact.content
     assert "-12.34%" in artifact.content
     assert "⚠️ Data issues" in artifact.content
+
+
+def _display_width(line: str) -> int:
+    return len(line.replace("🟢", "  ").replace("🔴", "  "))
+
+
+def test_market_table_worst_case_row_uses_exact_separators() -> None:
+    table = _build_table(
+        ["Asset", "Last", "Δ%"],
+        [["ABCDEFGHIJ", "12345.67", "-10.25%"]],
+        ["🔴"],
+    )
+    row = table.splitlines()[3]
+    assert row == "ABCDEFGHIJ   12345.67   -10.25% 🔴"
+    assert _display_width(row) == 34
