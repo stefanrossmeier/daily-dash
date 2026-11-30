@@ -12,7 +12,7 @@ from daily_dash.contracts import (
 
 
 def _entry_line(index: int, symbol: str, name: str, price: float, change_pct: float) -> str:
-    return f"{index:>2}. {symbol:<6} {price:>10.2f}  {change_pct:>+7.2f}%  {name}"
+    return f"{index:>2}. {symbol:<5} {price:>8.2f} {change_pct:>+7.2f}%\n    {name}"
 
 
 def _section_lines(section: MoverSection) -> list[str]:

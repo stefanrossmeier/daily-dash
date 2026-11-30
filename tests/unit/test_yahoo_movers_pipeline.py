@@ -203,7 +203,12 @@ def test_presentation_renders_three_sections(
                 name="Most Active",
                 screener="most_actives",
                 movers=[
-                    RawMoverEntry(symbol="NVDA", name="NVIDIA", price=101.56, change_pct=-1.32),
+                    RawMoverEntry(
+                        symbol="ABCDE",
+                        name="Vertex Pharmaceuticals Incorpor",
+                        price=999.99,
+                        change_pct=10.00,
+                    ),
                 ],
             ),
             RawMoverCategory(
@@ -233,11 +238,12 @@ def test_presentation_renders_three_sections(
     assert "*Most Active*" in content
     assert "*Top Gainers*" in content
     assert "*Top Losers*" in content
-    nvda_line = next(line for line in content.splitlines() if "NVDA" in line)
-    assert nvda_line.startswith(" 1.")
-    assert "101.56" in nvda_line
-    assert "-1.32%" in nvda_line
-    assert nvda_line.endswith("NVIDIA")
+    lines = content.splitlines()
+    mover_line_index = next(index for index, line in enumerate(lines) if "ABCDE" in line)
+    mover_line, name_line = lines[mover_line_index : mover_line_index + 2]
+    assert mover_line == " 1. ABCDE   999.99  +10.00%"
+    assert len(mover_line) <= 30
+    assert name_line == "    Vertex Pharmaceuticals Incorpor"
     assert "2026-10-30" in content
     assert artifact.metadata["section_count"] == 3
     assert artifact.metadata["mover_count"] == 3
