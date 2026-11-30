@@ -141,8 +141,8 @@ Output:
 ~~~text
 *Market Snapshot*  _(2026-08-26 23:38)_
 
-Asset        Last       Δ% vs Close
-----------   --------   -----------
+Asset        Last       Δ%
+----------   --------   ------
 DAX          26299.47   +0.25%
 EuroStx50     6470.74   +0.16%
 Stoxx600       656.41   -0.04%
@@ -155,13 +155,15 @@ Nasdaq100    29432.50   +0.57%
 Dow          53727.00   +0.09%
 EURUSD         1.1658   -0.20%
 DXY             99.14   +0.17%
-VIX             15.21   🔴-1.55%
-WTI             81.91   🟢+2.04%
-Brent           86.56   🟢+1.62%
-Gold          4647.80   🔴-1.13%
-Silver          68.08   🔴-1.70%
+VIX             15.21   -1.55% 🔴
+WTI             81.91   +2.04% 🟢
+Brent           86.56   +1.62% 🟢
+Gold          4647.80   -1.13% 🔴
+Silver          68.08   -1.70% 🔴
 BTC          78771.56   +0.31%
-ETH           2498.23   🟢+2.28%
+ETH           2498.23   +2.28% 🟢
+
+_Move circles: green = up 1.0% or more, red = down 1.0% or more._
 
 Distance to ATH
 
