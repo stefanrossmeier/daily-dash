@@ -55,10 +55,6 @@ def render_futures_report(report: FuturesReportData, profile: FuturesProfile) ->
         "",
         _build_table(["Asset", "Last", "Δ%"], rows, indicators),
         "_TradingView 1h bars. Δ% vs prior daily close._",
-        (
-            f"_Move circles: green = up {presentation.change_highlight_threshold_pct}% "
-            f"or more, red = down {presentation.change_highlight_threshold_pct}% or more._"
-        ),
     ]
 
     if report.issues and presentation.data_issue_limit > 0:

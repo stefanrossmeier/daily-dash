@@ -163,8 +163,6 @@ Silver          68.08   -1.70% 🔴
 BTC          78771.56   +0.31%
 ETH           2498.23   +2.28% 🟢
 
-_Move circles: green = up 1.0% or more, red = down 1.0% or more._
-
 Distance to ATH
 
 Asset        Dist
