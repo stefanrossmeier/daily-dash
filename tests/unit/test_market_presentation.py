@@ -86,7 +86,9 @@ def test_market_report_preserves_legacy_presentation_elements() -> None:
     assert not table_lines[5].rstrip().endswith(("🟢", "🔴"))
     assert all(line == line.rstrip() for line in table_lines)
     assert all(_display_width(line) <= 33 for line in table_lines[2:] if line.strip())
-    assert "_Move circles: green = up 1.0% or more, red = down 1.0% or more._" in artifact.content
+    assert "Move circles" not in artifact.content
+    assert "\n\n\n" not in artifact.content
+    assert not artifact.content.endswith("\n")
     assert "*Distance to ATH*" in artifact.content
     assert "Bitcoin" in artifact.content
     assert "-12.34%" in artifact.content

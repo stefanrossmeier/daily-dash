@@ -89,7 +89,9 @@ def test_futures_presentation_matches_legacy_snapshot_shape() -> None:
     assert "Brent" in artifact.content
     assert "—" in artifact.content
     assert "_TradingView 1h bars. Δ% vs prior daily close._" in artifact.content
-    assert "_Move circles: green = up 1.0% or more, red = down 1.0% or more._" in artifact.content
+    assert "Move circles" not in artifact.content
+    assert "\n\n\n" not in artifact.content
+    assert not artifact.content.endswith("\n")
     assert "_⚠️ Data issues:_" in artifact.content
     assert "Brent (NYMEX:BZ1!): no last price" in artifact.content
     assert artifact.metadata["source"] == "TradingView via tvDatafeed"

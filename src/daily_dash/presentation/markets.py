@@ -85,15 +85,6 @@ def render_markets_report(report: MarketReportData, profile: MarketsProfile) -> 
         for asset in report.assets
     ]
     lines.append(_build_table(["Asset", "Last", "Δ%"], market_rows, indicators))
-    lines.extend(
-        [
-            "",
-            (
-                f"_Move circles: green = up {presentation.change_highlight_threshold_pct}% "
-                f"or more, red = down {presentation.change_highlight_threshold_pct}% or more._"
-            ),
-        ]
-    )
 
     ath_rows = _ath_rows(report.assets)
     if ath_rows:
