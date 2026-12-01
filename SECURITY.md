@@ -82,3 +82,8 @@ considered operationally fragile rather than a trusted security boundary.
 General market-data inaccuracies, source downtime, LLM ranking disagreements, or editorial choices
 are not security vulnerabilities unless they arise from an exploitable integrity/authentication
 failure.
+
+## Automated daily review
+
+See [the workflow guide](docs/SECURITY_REVIEW.md) for dependency and container
+review coverage, schedule, failure handling and evidence artifacts.
