@@ -1,8 +1,12 @@
-ARG WM_IMAGE=ghcr.io/windmill-labs/windmill:1.775.1
+ARG WM_IMAGE=ghcr.io/windmill-labs/windmill:1.896.0@sha256:d20adbe192be6a62fa38ce74208423350f614663fc211bdd75ae3e13a41330a6
 
 FROM ${WM_IMAGE}
 
 USER root
+
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV DAILY_DASH_HOME=/opt/daily-dash
 ENV DAILY_DASH_BIN=/opt/daily-dash/.venv/bin/daily-dash
