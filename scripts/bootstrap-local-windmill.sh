@@ -167,7 +167,7 @@ ENV_FILE="$TARGET/.env"
 if [[ ! -e "$ENV_FILE" || "$REWRITE_ENV" == true ]]; then
   cat > "$ENV_FILE" <<ENV
 DATABASE_URL=postgres://postgres:changeme@db/windmill?sslmode=disable
-WM_IMAGE=ghcr.io/windmill-labs/windmill:1.775.1
+WM_IMAGE=ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38
 DAILY_DASH_SOURCE=$ROOT
 DAILY_DASH_DATA_SOURCE=$DATA_REPO
 DAILY_DASH_GATEWAY_TOKEN_SOURCE=$GATEWAY_TOKEN_FILE

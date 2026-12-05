@@ -182,7 +182,7 @@ services:
   #   - ENABLE_MULTIPLAYER=false - Real-time collaboration (Enterprise Edition)
   #   - ENABLE_DEBUGGER=false - Interactive debugging via DAP WebSocket
   windmill_extra:
-    image: ghcr.io/windmill-labs/windmill-extra:1.775.1
+    image: ghcr.io/windmill-labs/windmill-extra:1.899.0@sha256:9dc46d37c9fd664ca9381fd03fc83780d7207a791b4b2c81af1faccba47d20f6
     pull_policy: always
     restart: unless-stopped
     expose:

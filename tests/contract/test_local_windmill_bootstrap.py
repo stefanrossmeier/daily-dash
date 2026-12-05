@@ -57,7 +57,10 @@ def test_bootstrap_materializes_environment_without_secrets_in_git(
     env_text = (target / ".env").read_text(encoding="utf-8")
     assert f"DAILY_DASH_SOURCE={ROOT}" in env_text
     assert f"DAILY_DASH_DATA_SOURCE={data_repo}" in env_text
-    assert "WM_IMAGE=ghcr.io/windmill-labs/windmill:1.775.1" in env_text
+    assert (
+        "WM_IMAGE=ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38"
+        in env_text
+    )
 
     secret_names = (
         "gateway_token",
