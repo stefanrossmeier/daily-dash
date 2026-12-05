@@ -39,7 +39,7 @@ out of public build inputs and artifacts.
 ## Locked dependencies and application workers
 
 OSV/PyPI and static wheel hash/RECORD/hook checks cover the exact committed Python
-lock before installation. Known compromised packages, any Python advisory,
+lock before installation. Known compromised packages, High/Critical or unknown-severity Python advisories,
 unreviewed install hooks and incomplete collection fail that job. Static review
 never imports target packages and does not certify their behavior. The copied audit
 retains its [MIT notice](security-review-third-party-MIT.txt).
@@ -80,3 +80,10 @@ Do not run full-image security scans on a production host. Use the isolated CI
 runners and deploy their validated inputs. In particular, never put large image
 extraction/database scratch in unrestricted tmpfs: it consumes host RAM and can
 trigger global OOM kills. Container limits are required even for one-off scans.
+
+The Python advisory job explicitly uses the same High/Critical threshold.
+It resolves each OSV/PyPI advisory ID against current primary OSV severity metadata;
+missing/unknown severity or collection errors fail closed. Lower-severity advisories
+remain in the report and summary. Known compromised versions, wheel integrity
+failures and unreviewed install hooks always block regardless of severity. The
+standalone audit defaults to the stricter `any` threshold unless explicitly set.
