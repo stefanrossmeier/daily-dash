@@ -9,6 +9,10 @@ services:
     image: daily-dash-windmill-worker:local
 
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: '1.0'
+    pids_limit: 256
     networks: [default, gateway]
 
     environment:
