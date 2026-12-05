@@ -1,42 +1,69 @@
 # Daily security review
 
 [Dependency and container security review](../.github/workflows/security.yml) runs
-on changes to security-relevant inputs, pull requests, manual dispatch, and every
-day at 06:23 UTC (07:23 CET / 08:23 CEST). GitHub schedules can be delayed.
-It requires no provider, deployment or application secrets and makes no LLM calls.
+on security input changes, pull requests, manual dispatch and daily at 06:23 UTC.
+GitHub schedules can be delayed. No deployment secrets, model calls or Telegram
+sends are needed.
 
-The workflow adapts llm-gateway's static dependency and container review to this
-repository. Actions and Syft/Grype scanner images are pinned to immutable identities.
-Scanner containers receive a read-only saved image archive, not the Docker socket.
-They drop capabilities, run as the runner UID, use a read-only root and temporary
-cache, and fetch fresh advisory data on each run. Builds use isolated GitHub runners.
-Reports identify the inspected commit, image ID, archive hash, SBOM, scanner version
-and advisory database. Independent jobs continue collecting evidence if another fails.
+## Policy
 
-The Python job queries OSV and PyPI for the exact locked registry graph and checks
-selected wheel hashes, RECORD integrity, install hooks and native-binary presence
-before installing target dependencies. Advisories, known compromised versions,
-unreviewed install hooks or collection errors fail the check. The copied audit
-script retains its MIT notice in [the accompanying license](security-review-third-party-MIT.txt).
-This is static inspection, not proof that arbitrary package code is safe.
+The image gate blocks **fixable High/Critical** findings. It also blocks High/Critical
+findings with an unknown fix state, an inconsistent fixed-version list, invalid
+scan identity, stale/invalid advisory databases, filtered reports or scanner errors.
+A new upstream fix therefore turns a previously unfixed finding into a blocker.
 
-The Node job audits the package lock without installing packages or running lifecycle scripts; high/critical advisories fail.
+High/Critical findings marked `not-fixed` or `wont-fix` with no fixed version remain
+**unresolved**. They are counted in the Actions summary and retained in full in
+`image-advisories.json` and `image-policy.json`. Passing this policy does not declare
+them harmless, approve deployment/release, or assert a clean image. Lower severities
+also remain in the raw report. This policy was selected by the repository operator
+on 2026-12-05; it replaces the previous all-findings threshold and unused broad
+"restricted profile" disposition records. The prior records remain in Git history.
 
-The container job builds the repository's current candidate, produces a CycloneDX
-SBOM and scans installed language/OS packages. High/critical advisories fail; lower
-severities remain in the artifact. There is no blanket suppression or automatic
-fix. Inspect a failure's logs and JSON, validate applicability, then update inputs
-or add a narrowly justified, expiring disposition in a separate reviewed change.
-Network, scanner or build errors also fail; they never count as a clean security review.
+## Collection and enforcement
 
-The worker image uses this project's Windmill Dockerfile and build context. It
-is scanned locally and never published; no Windmill deployment is started.
+Builds record the source revision, image ID and archive hash. Pinned Syft produces
+a full SBOM. Pinned Grype scans an image archive with fresh advisory data and no
+project ignore rules, VEX or severity/fix filtering. Scanner containers run without
+the Docker socket, with a read-only root, dropped capabilities, temporary cache
+and the runner UID. Grype's default indirect kernel-header exclusions are retained
+and validated; they are not project-specific advisory waivers.
 
-Download reports from the Actions run's artifacts (30-day retention). Public
-repository Actions logs/artifacts are public; keep private operational evidence
-and credentials out of build inputs and reports. These are separate from the
-Samson nightly agent reviews and their private review-results repository.
+The raw scanner must succeed. A separate `scripts/check_container_scan.py` step
+validates its identity, freshness and image ID, enforces policy and writes the
+summary. Independent jobs continue collecting evidence when another job fails.
+Reports are Actions artifacts retained for 30 days; scanner/build/network errors
+never count as a successful review. Keep private runtime evidence and credentials
+out of public build inputs and artifacts.
 
-Unlike llm-gateway, this repository has no matching trusted immutable release
-manifest/disposition system. The workflow does not copy gateway release IDs,
-asset hashes, private profiles or claim release approval.
+## Locked dependencies and application workers
+
+OSV/PyPI and static wheel hash/RECORD/hook checks cover the exact committed Python
+lock before installation. Known compromised packages, any Python advisory,
+unreviewed install hooks and incomplete collection fail that job. Static review
+never imports target packages and does not certify their behavior. The copied audit
+retains its [MIT notice](security-review-third-party-MIT.txt).
+
+The dedicated application worker defaults to digest-pinned Windmill 1.899.0 and
+applies APT security updates. It removes unused AWS/Kubernetes/crane/npm tools and
+bundled example dependency caches rather than declaring their vulnerabilities
+unreachable. Windmill, nsjail, bash, uv, Python, Git and application dependencies
+remain. These are specialized shell/Python workers, not general multi-language
+Windmill workers. Do not assign arbitrary tooling jobs to their application tags.
+
+`WM_WORKER_IMAGE` explicitly overrides the application-worker base; `WM_IMAGE`
+continues to select the server/general-worker image. Previously the deployment's
+`WM_IMAGE` silently overrode the newer Dockerfile default, so CI scanned a different
+base from the deployed application worker. The new separate setting avoids that
+mismatch; an override still requires its own build/scan verification.
+
+The Node tooling job audits the exact package lock without installing packages or
+running package scripts. Windmill CLI is pinned to 1.899.0. Python security updates
+include certifi, soupsieve, setuptools and urllib3; the exact coverage startup hook
+and required setuptools distutils shim are hash-reviewed in `audit_lock.py`.
+
+Governance uses `workflow_run` after `CI`, with its inline code loaded from the
+trusted default branch. It never checks out or executes PR code or downloads PR
+artifacts. This avoids GitHub's default public-repository restriction on
+`pull_request_target` without enabling that privileged trigger. Manual dispatch
+still reconciles open PRs; status/label writes do not enable automatic merging.

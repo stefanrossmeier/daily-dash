@@ -22,10 +22,18 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
-REVIEWED_DEV_HOOKS = {
+# Exact wheel hook hashes reviewed without importing target code:
+# coverage starts only when COVERAGE_PROCESS_START/CONFIG is set (dev group).
+# setuptools installs its standard distutils shim (tradingview runtime dependency).
+REVIEWED_INSTALL_HOOKS = {
+    (
+        "setuptools",
+        "84.2.1",
+        "distutils-precedence.pth",
+    ): "2638ce9e2500e572a5e0de7faed6661eb569d1b696fcba07b0dd223da5f5d224",
     (
         "coverage",
-        "7.17.2",
+        "7.18.0",
         "a1_coverage.pth",
     ): "ef2ed06d19867ec669c09a804060666a9cd5e383af0a9d11aa2de79b77d448e8",
 }
@@ -137,8 +145,8 @@ def review(package, cache):
     wheels = [inspect_wheel(w, cache) for w in selected]
     for wheel in wheels:
         for hook in wheel["install_hooks"]:
-            hook["reviewed_dev_only"] = (
-                REVIEWED_DEV_HOOKS.get((name, version, hook["path"])) == hook["sha256"]
+            hook["reviewed_install_hook"] = (
+                REVIEWED_INSTALL_HOOKS.get((name, version, hook["path"])) == hook["sha256"]
             )
     return dict(
         name=name,
@@ -198,7 +206,7 @@ def main():
         if p["known_compromised"]
         or p["osv"]
         or p["pypi_vulnerabilities"]
-        or any(not h["reviewed_dev_only"] for w in p["wheels"] for h in w["install_hooks"])
+        or any(not h["reviewed_install_hook"] for w in p["wheels"] for h in w["install_hooks"])
     ]
     report = dict(
         reviewed_at=datetime.now(UTC).isoformat(),

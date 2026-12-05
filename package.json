@@ -5,6 +5,6 @@
     "node": ">20"
   },
   "devDependencies": {
-    "windmill-cli": "1.775.1"
+    "windmill-cli": "1.899.0"
   }
 }

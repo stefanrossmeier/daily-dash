@@ -4,7 +4,7 @@ services:
       context: ${DAILY_DASH_SOURCE:?DAILY_DASH_SOURCE is required}
       dockerfile: deploy/example/windmill-worker.Dockerfile
       args:
-        WM_IMAGE: ${WM_IMAGE}
+        WM_IMAGE: ${WM_WORKER_IMAGE:-ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38}
 
     image: daily-dash-windmill-worker:local
 
