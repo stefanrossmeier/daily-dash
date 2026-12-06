@@ -15,16 +15,10 @@ from daily_dash.config.models import NewsSourceSet, RssSourceConfig
 from daily_dash.contracts.common import SourceKind
 from daily_dash.contracts.news import NewsSourceDiagnostic
 from daily_dash.contracts.source import SourceItem
+from daily_dash.retrieval.feed_client import make_feed_client
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACE_RE = re.compile(r"\s+")
-
-DEFAULT_HEADERS = {
-    "User-Agent": "daily-dash/1.0 (+https://github.com/stefanrossmeier/daily-dash)",
-    "Accept": (
-        "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.1"
-    ),
-}
 
 
 def clean_feed_text(value: object, *, max_length: int = 1200) -> str:
@@ -178,11 +172,7 @@ def retrieve_source_set(
     items: list[SourceItem] = []
     diagnostics: list[NewsSourceDiagnostic] = []
 
-    with httpx.Client(
-        timeout=timeout_seconds,
-        headers=DEFAULT_HEADERS,
-        follow_redirects=True,
-    ) as client:
+    with make_feed_client(timeout_seconds) as client:
         for source in source_set.sources:
             if not source.enabled:
                 continue

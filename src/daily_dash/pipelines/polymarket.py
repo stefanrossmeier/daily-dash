@@ -9,7 +9,7 @@ from daily_dash.config.loader import (
     load_polymarket_source_set,
     load_schedule_registry,
 )
-from daily_dash.contracts.news import NewsModelSummary, NewsModelUsage, NewsRankingTrace
+from daily_dash.contracts.news import NewsRankingTrace
 from daily_dash.contracts.polymarket import (
     PolymarketCandidateAudit,
     PolymarketModelEvaluation,
@@ -18,6 +18,7 @@ from daily_dash.contracts.polymarket import (
 )
 from daily_dash.llm.gateway import ModelGatewayClient
 from daily_dash.llm.polymarket import GatewayPolymarketClassifier
+from daily_dash.pipelines.model_usage import summarize_model_usage
 from daily_dash.processing.polymarket import (
     score_polymarket_evaluations,
     select_polymarket_hot_events,
@@ -27,52 +28,6 @@ from daily_dash.processing.polymarket import (
 from daily_dash.retrieval.polymarket import retrieve_polymarket_events
 from daily_dash.scheduling import resolve_daily_cycle_window
 from daily_dash.storage.polymarket import JsonPolymarketRunStore
-
-
-def _model_summary(traces: list[NewsRankingTrace]) -> NewsModelSummary | None:
-    if not traces:
-        return None
-    return NewsModelSummary(
-        usage=NewsModelUsage(
-            input_tokens=(
-                sum(
-                    trace.usage.input_tokens
-                    for trace in traces
-                    if trace.usage.input_tokens is not None
-                )
-                if all(trace.usage.input_tokens is not None for trace in traces)
-                else None
-            ),
-            output_tokens=(
-                sum(
-                    trace.usage.output_tokens
-                    for trace in traces
-                    if trace.usage.output_tokens is not None
-                )
-                if all(trace.usage.output_tokens is not None for trace in traces)
-                else None
-            ),
-            total_tokens=(
-                sum(
-                    trace.usage.total_tokens
-                    for trace in traces
-                    if trace.usage.total_tokens is not None
-                )
-                if all(trace.usage.total_tokens is not None for trace in traces)
-                else None
-            ),
-            cost_usd=(
-                sum(trace.usage.cost_usd for trace in traces if trace.usage.cost_usd is not None)
-                if all(trace.usage.cost_usd is not None for trace in traces)
-                else None
-            ),
-        ),
-        latency_ms=sum(trace.latency_ms for trace in traces),
-        calls=len(traces),
-        attempts=sum(trace.attempts for trace in traces),
-        retries=sum(max(trace.attempts - 1, 0) for trace in traces),
-        usage_complete=all(trace.usage_complete for trace in traces),
-    )
 
 
 def run_polymarket_pipeline(
@@ -172,7 +127,7 @@ def run_polymarket_pipeline(
         hot=hot,
         candidate_audit=candidate_audit,
         model_traces=traces,
-        model_summary=_model_summary(traces),
+        model_summary=summarize_model_usage(traces) if traces else None,
     )
     output_path = JsonPolymarketRunStore(data_repo).write(document)
     return document, output_path

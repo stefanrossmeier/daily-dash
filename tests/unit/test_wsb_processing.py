@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from daily_dash.config.loader import load_wsb_profile
 from daily_dash.contracts.wsb import WsbModelEvaluation, WsbPost
 from daily_dash.processing.wsb import (
@@ -11,6 +13,28 @@ from daily_dash.processing.wsb import (
 
 ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 8, 28, 18, 35, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("limit", [0, 1, 10, 20, 30])
+@pytest.mark.parametrize("opposing_views", [False, True])
+def test_candidate_selection_fills_limit_despite_overlapping_views(
+    limit: int, opposing_views: bool
+) -> None:
+    posts = [
+        _post(
+            str(index),
+            heat=20 - index,
+            comments=index if opposing_views else 20 - index,
+            age_minutes=index,
+        )
+        for index in range(20)
+    ]
+    # Include duplicate inputs too; only distinct thread IDs count toward the cap.
+    candidates = select_wsb_candidates(posts + posts[:2], limit=limit)
+    ids = [post.id for post in candidates]
+    assert len(ids) == min(limit, 20)
+    assert len(set(ids)) == len(ids)
+    assert set(ids) <= {post.id for post in posts}
 
 
 def _post(

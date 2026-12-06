@@ -11,14 +11,12 @@ from daily_dash.config.loader import (
 )
 from daily_dash.contracts.news import (
     NewsDuplicateSuppression,
-    NewsModelSummary,
-    NewsModelUsage,
-    NewsRankingTrace,
     NewsRunDocument,
 )
 from daily_dash.contracts.source import CandidateBatch
 from daily_dash.llm.gateway import ModelGatewayClient
 from daily_dash.llm.news import GatewayNewsRanker
+from daily_dash.pipelines.model_usage import summarize_model_usage
 from daily_dash.processing.news import (
     apply_top_market_policy,
     backfill_distinct_events,
@@ -29,53 +27,6 @@ from daily_dash.processing.news import (
 from daily_dash.retrieval.rss import retrieve_source_set
 from daily_dash.scheduling import resolve_schedule_window
 from daily_dash.storage.news import JsonNewsRunStore
-
-
-def _model_summary(traces: list[NewsRankingTrace]) -> NewsModelSummary:
-    if not traces:
-        raise ValueError("at least one model trace is required")
-
-    return NewsModelSummary(
-        usage=NewsModelUsage(
-            input_tokens=(
-                sum(
-                    trace.usage.input_tokens
-                    for trace in traces
-                    if trace.usage.input_tokens is not None
-                )
-                if all(trace.usage.input_tokens is not None for trace in traces)
-                else None
-            ),
-            output_tokens=(
-                sum(
-                    trace.usage.output_tokens
-                    for trace in traces
-                    if trace.usage.output_tokens is not None
-                )
-                if all(trace.usage.output_tokens is not None for trace in traces)
-                else None
-            ),
-            total_tokens=(
-                sum(
-                    trace.usage.total_tokens
-                    for trace in traces
-                    if trace.usage.total_tokens is not None
-                )
-                if all(trace.usage.total_tokens is not None for trace in traces)
-                else None
-            ),
-            cost_usd=(
-                sum(trace.usage.cost_usd for trace in traces if trace.usage.cost_usd is not None)
-                if all(trace.usage.cost_usd is not None for trace in traces)
-                else None
-            ),
-        ),
-        latency_ms=sum(trace.latency_ms for trace in traces),
-        calls=len(traces),
-        attempts=sum(trace.attempts for trace in traces),
-        retries=sum(max(trace.attempts - 1, 0) for trace in traces),
-        usage_complete=all(trace.usage_complete for trace in traces),
-    )
 
 
 def run_news_pipeline(
@@ -163,7 +114,7 @@ def run_news_pipeline(
         suppression_keys.add(key)
         merged_suppressions.append(suppression)
 
-    model_summary = _model_summary([trace])
+    model_summary = summarize_model_usage([trace])
     document = NewsRunDocument(
         run_id=run_id,
         profile=profile_id,

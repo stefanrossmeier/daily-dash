@@ -634,7 +634,6 @@ class WsbSourceSet(BaseModel):
     provider: Literal["reddit"] = "reddit"
     subreddit: str = Field(default="wallstreetbets", min_length=1)
     listings: list[Literal["hot", "rising", "new", "top_day", "top_week"]]
-    rss_url: HttpUrl
 
     @field_validator("listings")
     @classmethod
