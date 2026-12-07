@@ -65,7 +65,7 @@ rather than exposing threshold or classifier terminology.
 
 ## Reddit Data API prerequisite
 
-WSB retrieval is **OAuth-only**. DailyDash does not treat public JSON scraping or an RSS fallback as a production data source.
+WSB retrieval is **OAuth-only**. DailyDash does not treat public JSON scraping or an RSS fallback as a production data source. The source configuration starts with `new`; the obsolete `rss_url` field has been removed from the schema and is rejected as an unknown field. Remove that field from older custom source files when upgrading.
 
 The `new` listing is cursor-paginated with Reddit's `after`/`count` listing protocol until the oldest fetched post reaches the configured window start, the listing is exhausted, or `retrieval.max_new_pages` is reached (currently 10 pages). This is important for fixed-window replay and for longer or unusually busy daily windows. `hot`, `rising`, `top_day`, and `top_week` remain one-page supplementary views; the paginated `new` listing provides chronological recall while the candidate cap keeps LLM cost bounded. The artifact records pages fetched per listing plus `window_complete`; if the configured page cap is reached before the window start, the retrieval diagnostic is marked incomplete rather than silently claiming full recall.
 

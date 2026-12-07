@@ -3,12 +3,11 @@ from __future__ import annotations
 import time
 from datetime import datetime
 
-import httpx
-
 from daily_dash.config.models import NewsSourceSet
 from daily_dash.contracts.news import NewsSourceDiagnostic
 from daily_dash.contracts.source import SourceItem
-from daily_dash.retrieval.rss import DEFAULT_HEADERS, fetch_source
+from daily_dash.retrieval.feed_client import make_feed_client
+from daily_dash.retrieval.rss import fetch_source
 
 
 def retrieve_smart_source_set(
@@ -30,11 +29,7 @@ def retrieve_smart_source_set(
     items: list[SourceItem] = []
     diagnostics: list[NewsSourceDiagnostic] = []
 
-    with httpx.Client(
-        timeout=timeout_seconds,
-        headers=DEFAULT_HEADERS,
-        follow_redirects=True,
-    ) as client:
+    with make_feed_client(timeout_seconds) as client:
         for source in source_set.sources:
             if not source.enabled:
                 continue

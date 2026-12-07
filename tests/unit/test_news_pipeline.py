@@ -15,7 +15,7 @@ from daily_dash.contracts.news import (
 )
 from daily_dash.contracts.source import SourceItem
 from daily_dash.pipelines import news as news_pipeline
-from daily_dash.pipelines.news import _model_summary
+from daily_dash.pipelines.model_usage import summarize_model_usage
 
 
 def _trace(*, cost: float, attempts: int = 1, usage_complete: bool = True) -> NewsRankingTrace:
@@ -42,7 +42,7 @@ def _trace(*, cost: float, attempts: int = 1, usage_complete: bool = True) -> Ne
 
 
 def test_model_summary_exposes_one_call_and_gateway_retries() -> None:
-    summary = _model_summary([_trace(cost=0.003, attempts=3, usage_complete=False)])
+    summary = summarize_model_usage([_trace(cost=0.003, attempts=3, usage_complete=False)])
 
     assert summary.usage.input_tokens == 10
     assert summary.usage.output_tokens == 5
@@ -53,6 +53,32 @@ def test_model_summary_exposes_one_call_and_gateway_retries() -> None:
     assert summary.attempts == 3
     assert summary.retries == 2
     assert summary.usage_complete is False
+
+
+def test_model_summary_preserves_unknown_usage_across_mixed_trace_types() -> None:
+    from daily_dash.contracts.x_watchlist import XWatchlistModelTrace
+
+    ranking = _trace(cost=0.003, attempts=2)
+    retrieval = XWatchlistModelTrace.model_validate(
+        {
+            **_trace(cost=0.004, attempts=3).model_dump(),
+            "usage": {"output_tokens": 7, "cost_usd": None},
+            "usage_complete": False,
+        }
+    )
+    summary = summarize_model_usage([ranking, retrieval])
+
+    assert summary.usage == NewsModelUsage(output_tokens=12)
+    assert summary.latency_ms == 200
+    assert summary.calls == 2
+    assert summary.attempts == 5
+    assert summary.retries == 3
+    assert summary.usage_complete is False
+
+
+def test_model_summary_requires_a_logical_call() -> None:
+    with pytest.raises(ValueError, match="at least one model trace"):
+        summarize_model_usage([])
 
 
 def test_model_summary_derives_retries_when_reading_older_artifact() -> None:

@@ -136,3 +136,19 @@ def test_futures_presentation_threshold_defaults_validates_and_loads() -> None:
     root = Path(__file__).resolve().parents[2]
     profile = load_futures_profile(root / "config/profiles/futures.yaml")
     assert profile.presentation.change_highlight_threshold_pct == 1.0
+
+
+def test_wsb_source_configuration_has_no_rss_fallback() -> None:
+    from pathlib import Path
+
+    from daily_dash.config.loader import load_wsb_source_set
+    from daily_dash.config.models import WsbSourceSet
+
+    root = Path(__file__).resolve().parents[2]
+    source = load_wsb_source_set(root / "config/sources/wsb.yaml")
+    assert source.listings == ["new", "hot", "rising", "top_day", "top_week"]
+    assert "rss_url" not in source.model_dump()
+    with pytest.raises(ValidationError, match="rss_url"):
+        WsbSourceSet.model_validate(
+            {**source.model_dump(), "rss_url": "https://example.test/wsb.rss"}
+        )

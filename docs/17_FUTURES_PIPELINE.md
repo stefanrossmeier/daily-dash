@@ -62,9 +62,12 @@ its display precision:
 | HSI | `HKEX:HSI1!` |
 | Nikkei | `CME:NIY1!` |
 | MSCI World | `ICEUS:MWL1!` |
+| MSCI EM | `ICEUS:MME1!` |
 | CSI500 | `CFFEX:IC1!` |
 | EURUSD | `CME_MINI:E71!` |
 | EURCHF | `CME:RF1!` |
+| DXY | `ICEUS:DX1!` |
+| VIX | `CBOE:VX1!` |
 | US 10Y | `CBOT_MINI:10Y1!` |
 | Schatz | `EUREX:FGBS1!` |
 | Gold | `COMEX:GC1!` |

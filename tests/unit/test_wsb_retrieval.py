@@ -49,7 +49,6 @@ def _source_set() -> WsbSourceSet:
             "provider": "reddit",
             "subreddit": "wallstreetbets",
             "listings": ["new"],
-            "rss_url": "https://example.test/wsb.rss",
         }
     )
 

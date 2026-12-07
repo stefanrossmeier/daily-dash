@@ -9,10 +9,11 @@ from daily_dash.config.loader import (
     load_wsb_profile,
     load_wsb_source_set,
 )
-from daily_dash.contracts.news import NewsModelSummary, NewsModelUsage, NewsRankingTrace
+from daily_dash.contracts.news import NewsRankingTrace
 from daily_dash.contracts.wsb import WsbModelEvaluation, WsbRunDocument
 from daily_dash.llm.gateway import ModelGatewayClient
 from daily_dash.llm.wsb import GatewayWsbClassifier
+from daily_dash.pipelines.model_usage import summarize_model_usage
 from daily_dash.processing.wsb import (
     score_wsb_evaluations,
     select_wsb_candidates,
@@ -21,52 +22,6 @@ from daily_dash.processing.wsb import (
 from daily_dash.retrieval.wsb import retrieve_wsb_posts
 from daily_dash.scheduling import resolve_daily_cycle_window
 from daily_dash.storage.wsb import JsonWsbRunStore
-
-
-def _model_summary(traces: list[NewsRankingTrace]) -> NewsModelSummary | None:
-    if not traces:
-        return None
-    return NewsModelSummary(
-        usage=NewsModelUsage(
-            input_tokens=(
-                sum(
-                    trace.usage.input_tokens
-                    for trace in traces
-                    if trace.usage.input_tokens is not None
-                )
-                if all(trace.usage.input_tokens is not None for trace in traces)
-                else None
-            ),
-            output_tokens=(
-                sum(
-                    trace.usage.output_tokens
-                    for trace in traces
-                    if trace.usage.output_tokens is not None
-                )
-                if all(trace.usage.output_tokens is not None for trace in traces)
-                else None
-            ),
-            total_tokens=(
-                sum(
-                    trace.usage.total_tokens
-                    for trace in traces
-                    if trace.usage.total_tokens is not None
-                )
-                if all(trace.usage.total_tokens is not None for trace in traces)
-                else None
-            ),
-            cost_usd=(
-                sum(trace.usage.cost_usd for trace in traces if trace.usage.cost_usd is not None)
-                if all(trace.usage.cost_usd is not None for trace in traces)
-                else None
-            ),
-        ),
-        latency_ms=sum(trace.latency_ms for trace in traces),
-        calls=len(traces),
-        attempts=sum(trace.attempts for trace in traces),
-        retries=sum(max(trace.attempts - 1, 0) for trace in traces),
-        usage_complete=all(trace.usage_complete for trace in traces),
-    )
 
 
 def run_wsb_pipeline(
@@ -139,7 +94,7 @@ def run_wsb_pipeline(
         evaluations=evaluations,
         selected_ids=selected_ids,
         model_traces=traces,
-        model_summary=_model_summary(traces),
+        model_summary=summarize_model_usage(traces) if traces else None,
     )
     output_path = JsonWsbRunStore(data_repo).write(document)
     return document, output_path
