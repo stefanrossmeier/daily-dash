@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from collections.abc import Mapping
 from typing import Protocol
 
@@ -41,6 +42,31 @@ def _rank_gateway_token() -> str | None:
             return handle.read().strip()
     value = os.getenv("DAILY_DASH_GATEWAY_TOKEN", "").strip()
     return value or None
+
+
+def _safe_error_details(response: httpx.Response, token: str | None) -> str:
+    try:
+        payload = response.json()
+    except (ValueError, RecursionError):
+        return ""
+    if not isinstance(payload, dict) or not isinstance(payload.get("error"), dict):
+        return ""
+
+    error = payload["error"]
+    details = []
+    for field in ("code", "advice", "trace_id"):
+        value = error.get(field)
+        if not isinstance(value, str) or not value or len(value) > 500:
+            continue
+        if not value.isprintable() or (token and token in value):
+            continue
+        if field == "advice":
+            if re.search(r"(?i)://|www\.|bearer\s|(?:token|secret|password)\s*[=:]", value):
+                continue
+        elif not re.fullmatch(r"[A-Za-z0-9_.:-]+", value):
+            continue
+        details.append(f"{field} {value}")
+    return "".join(f"; {detail}" for detail in details)
 
 
 class GatewayUsage(BaseModel):
@@ -130,9 +156,11 @@ class ModelGatewayClient:
                 raise RuntimeError(
                     f"gateway transport lost; recover request {identifier}"
                 ) from None
-        if response.is_error or response.status_code == 202:
+        if not 200 <= response.status_code < 300 or response.status_code == 202:
+            details = _safe_error_details(response, self._token)
+            identifier = headers["Idempotency-Key"]
             raise RuntimeError(
-                f"gateway HTTP {response.status_code}; request {headers['Idempotency-Key']}"
+                f"gateway HTTP {response.status_code}; request {identifier}{details}"
             )
         return GatewayResponse.model_validate(response.json())
 

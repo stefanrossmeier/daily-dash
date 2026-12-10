@@ -79,6 +79,84 @@ def test_lost_response_recovers_same_request_without_second_post(monkeypatch: An
     assert result.usage.reasoning_tokens is None and result.usage.cache_tokens is None
 
 
+def test_gateway_safe_error_reports_diagnostics_without_message(monkeypatch: Any) -> None:
+    request_ids: list[str] = []
+
+    def post(url: str, **kw: Any) -> httpx.Response:
+        request_ids.append(kw["headers"]["Idempotency-Key"])
+        return httpx.Response(
+            422,
+            json={
+                "error": {
+                    "code": "schema_rejected",
+                    "message": "private candidate text",
+                    "advice": "Check the response schema",
+                    "trace_id": "trace-123",
+                }
+            },
+        )
+
+    monkeypatch.setattr("daily_dash.llm.gateway.httpx.post", post)
+    with pytest.raises(RuntimeError) as exc:
+        chat(ModelGatewayClient("http://gateway.test"))
+    message = str(exc.value)
+    assert f"gateway HTTP 422; request {request_ids[0]}" in message
+    assert "code schema_rejected" in message
+    assert "advice Check the response schema" in message
+    assert "trace_id trace-123" in message
+    assert "private candidate text" not in message
+    assert "synthetic-token" not in message
+
+
+@pytest.mark.parametrize(
+    ("status", "content"),
+    [
+        (422, b"not JSON"),
+        (500, b'{"error":'),
+        (500, b'{"error": ["unexpected"]}'),
+        (302, b"redirect"),
+        (202, b"pending"),
+    ],
+)
+def test_gateway_error_falls_back_to_status_and_request(
+    monkeypatch: Any, status: int, content: bytes
+) -> None:
+    request_ids: list[str] = []
+
+    def post(url: str, **kw: Any) -> httpx.Response:
+        request_ids.append(kw["headers"]["Idempotency-Key"])
+        return httpx.Response(status, content=content)
+
+    monkeypatch.setattr("daily_dash.llm.gateway.httpx.post", post)
+    with pytest.raises(RuntimeError) as exc:
+        chat(ModelGatewayClient("http://gateway.test"))
+    assert str(exc.value) == f"gateway HTTP {status}; request {request_ids[0]}"
+
+
+def test_gateway_partial_error_omits_unsafe_fields(monkeypatch: Any) -> None:
+    def post(url: str, **kw: Any) -> httpx.Response:
+        return httpx.Response(
+            422,
+            json={
+                "error": {
+                    "code": "invalid_request",
+                    "advice": "See https://gateway.test/?token=synthetic-token",
+                    "trace_id": {"unexpected": "shape"},
+                }
+            },
+        )
+
+    monkeypatch.setattr("daily_dash.llm.gateway.httpx.post", post)
+    with pytest.raises(RuntimeError) as exc:
+        chat(ModelGatewayClient("http://gateway.test"))
+    message = str(exc.value)
+    assert "code invalid_request" in message
+    assert "advice" not in message
+    assert "trace_id" not in message
+    assert "synthetic-token" not in message
+    assert "gateway.test" not in message
+
+
 def test_x_uses_same_authenticated_gateway(monkeypatch: Any) -> None:
     def post(url: str, **kw: Any) -> Response:
         assert url == "http://gateway.test/v1/x-search"
