@@ -761,33 +761,62 @@ class MarketSourceSet(BaseModel):
 
 
 class WeekendMarketQuoteConfig(BaseModel):
-    """One public IG weekend market page."""
+    """One weekend market source, using the source-set provider unless overridden."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str = Field(min_length=1, pattern=IDENTIFIER_PATTERN)
     name: str = Field(min_length=1)
-    url: HttpUrl
+    provider: Literal["ig-weekend", "yfinance"] | None = None
+    url: HttpUrl | None = None
+    symbol: str | None = Field(default=None, min_length=1)
+    group: MarketGroup | None = None
     price_decimals: int = Field(default=2, ge=0, le=8)
     enabled: bool = True
+    ath: MarketAthConfig | None = None
+
+    @model_validator(mode="after")
+    def validate_provider_fields(self) -> Self:
+        if self.provider == "ig-weekend" and self.url is None:
+            raise ValueError("IG weekend sources require url")
+        if self.provider == "yfinance" and (self.symbol is None or self.group is None):
+            raise ValueError("Yahoo Finance sources require symbol and group")
+        return self
 
 
 class WeekendMarketSourceSet(BaseModel):
-    """IG weekend instruments retrieved from public no-login pages."""
+    """Weekend instruments retrieved from their configured market-data providers."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
     pipeline: Literal["markets-weekend"] = "markets-weekend"
     source_set_id: str = Field(min_length=1, pattern=IDENTIFIER_PATTERN)
-    provider: Literal["ig-weekend"] = "ig-weekend"
+    provider: Literal["ig-weekend", "yfinance"] = "ig-weekend"
     quotes: list[WeekendMarketQuoteConfig]
+
+    def provider_for(self, quote: WeekendMarketQuoteConfig) -> Literal["ig-weekend", "yfinance"]:
+        return quote.provider or self.provider
 
     @model_validator(mode="after")
     def validate_unique_quote_ids(self) -> Self:
         ids = [quote.id for quote in self.quotes]
         if len(ids) != len(set(ids)):
             raise ValueError("quote ids must be unique within a weekend market source set")
+        for quote in self.quotes:
+            provider = self.provider_for(quote)
+            if provider == "ig-weekend":
+                if quote.url is None:
+                    raise ValueError(f"IG weekend source {quote.id!r} requires url")
+                if quote.symbol is not None or quote.group is not None or quote.ath is not None:
+                    raise ValueError(
+                        f"IG weekend source {quote.id!r} cannot define Yahoo Finance fields"
+                    )
+            else:
+                if quote.symbol is None or quote.group is None:
+                    raise ValueError(f"Yahoo Finance source {quote.id!r} requires symbol and group")
+                if quote.url is not None:
+                    raise ValueError(f"Yahoo Finance source {quote.id!r} cannot define url")
         return self
 
 

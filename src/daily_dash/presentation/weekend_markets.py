@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from daily_dash.config import WeekendMarketsProfile
 from daily_dash.contracts import ArtifactFormat, ReportArtifact, WeekendMarketReportData
+from daily_dash.presentation.indicator import format_move_indicator, format_move_value
 
 
 def _number(value: float | None, decimals: int) -> str:
@@ -33,7 +34,7 @@ def render_weekend_markets_report(
         "",
     ]
 
-    for quote in report.quotes:
+    for quote in (quote for quote in report.quotes if quote.group is None):
         lines.extend(
             [
                 f"*{quote.name}*",
@@ -50,6 +51,36 @@ def render_weekend_markets_report(
                 "",
             ]
         )
+
+    grouped_quotes = {
+        group: [quote for quote in report.quotes if quote.group == group]
+        for group in dict.fromkeys(
+            quote.group for quote in report.quotes if quote.group is not None
+        )
+    }
+    for group, quotes in grouped_quotes.items():
+        lines.extend([f"*{group.value.title()}*", ""])
+        for quote in quotes:
+            indicator = format_move_indicator(
+                quote.change_pct,
+                profile.presentation.change_highlight_threshold_pct,
+            )
+            lines.extend(
+                [
+                    f"*{quote.name}* {_number(quote.last, quote.price_decimals)}",
+                    f"Δ {format_move_value(quote.change_pct)} {indicator}".rstrip(),
+                    "",
+                ]
+            )
+
+        ath_quotes = [quote for quote in quotes if quote.ath_distance_pct is not None]
+        if ath_quotes:
+            lines.extend(["*Distance to ATH*"])
+            lines.extend(
+                f"{quote.ath_label or quote.name} {_number(quote.ath_distance_pct, 2)}%"
+                for quote in ath_quotes
+            )
+            lines.append("")
 
     if report.issues and profile.presentation.data_issue_limit > 0:
         displayed = report.issues[: profile.presentation.data_issue_limit]

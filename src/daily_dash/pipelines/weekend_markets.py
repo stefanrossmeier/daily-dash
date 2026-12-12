@@ -28,7 +28,8 @@ def run_weekend_markets_pipeline(
         retrieved_at=effective_now,
     )
     if not raw.quotes or all(
-        quote.bid is None and quote.ask is None and quote.change_pct is None for quote in raw.quotes
+        quote.bid is None and quote.ask is None and quote.last is None and quote.change_pct is None
+        for quote in raw.quotes
     ):
         raise RuntimeError("all weekend market quotes are unavailable")
 

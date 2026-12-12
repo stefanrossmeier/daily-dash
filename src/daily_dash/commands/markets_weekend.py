@@ -18,7 +18,11 @@ from daily_dash.contracts import DeliveryStatus
 from daily_dash.delivery.telegram import TelegramDelivery
 from daily_dash.pipelines.weekend_markets import run_weekend_markets_pipeline
 from daily_dash.presentation.weekend_markets import render_weekend_markets_report
-from daily_dash.retrieval.weekend_markets import IgWeekendMarketRetriever
+from daily_dash.retrieval.markets import YahooFinanceRetriever
+from daily_dash.retrieval.weekend_markets import (
+    IgWeekendMarketRetriever,
+    MixedWeekendMarketRetriever,
+)
 from daily_dash.storage import JsonFileWeekendMarketSnapshotStore
 
 
@@ -36,7 +40,7 @@ def _run(args: argparse.Namespace) -> None:
     document, output_path = run_weekend_markets_pipeline(
         profile,
         source_set,
-        IgWeekendMarketRetriever(),
+        MixedWeekendMarketRetriever(IgWeekendMarketRetriever(), YahooFinanceRetriever()),
         snapshot_store=JsonFileWeekendMarketSnapshotStore(args.data_repo),
     )
     print(

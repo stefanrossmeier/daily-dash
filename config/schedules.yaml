@@ -53,7 +53,8 @@ schedules:
     flow_path: f/daily_dash/markets_weekend
     timezone: Europe/Berlin
     days: [SAT, SUN]
-    slots_local: ["10:30", "20:30"]
+    # These slots are easy to retune as weekend market coverage changes.
+    slots_local: ["08:30", "11:30", "14:30", "17:30", "20:30"]
   yields:
     schedule_id: yields
     enabled: true

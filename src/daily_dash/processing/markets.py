@@ -8,13 +8,13 @@ from daily_dash.contracts.market import (
 )
 
 
-def _percentage_change(last: float | None, previous: float | None) -> float | None:
+def percentage_change(last: float | None, previous: float | None) -> float | None:
     if last is None or previous in (None, 0.0):
         return None
     return ((last / previous) - 1.0) * 100.0
 
 
-def _ath_distance(last: float | None, high: float | None) -> float | None:
+def ath_distance(last: float | None, high: float | None) -> float | None:
     if last is None or high is None or high <= 0:
         return None
     return ((last / high) - 1.0) * 100.0
@@ -28,10 +28,10 @@ def _process_asset(asset: RawMarketAsset) -> ProcessedMarketAsset:
         group=asset.group,
         price_decimals=asset.price_decimals,
         last=asset.last,
-        change_pct=_percentage_change(asset.last, asset.previous_close),
+        change_pct=percentage_change(asset.last, asset.previous_close),
         ath_label=asset.ath_label,
         ath_symbol=asset.ath_symbol,
-        ath_distance_pct=_ath_distance(asset.ath_last, asset.ath_high),
+        ath_distance_pct=ath_distance(asset.ath_last, asset.ath_high),
     )
 
 

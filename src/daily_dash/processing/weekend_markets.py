@@ -5,6 +5,7 @@ from daily_dash.contracts import (
     WeekendMarketQuote,
     WeekendMarketReportData,
 )
+from daily_dash.processing.markets import ath_distance, percentage_change
 
 
 def process_weekend_market_snapshot(
@@ -19,10 +20,19 @@ def process_weekend_market_snapshot(
         WeekendMarketQuote(
             quote_id=quote.quote_id,
             name=quote.name,
+            symbol=quote.symbol,
+            group=quote.group,
             price_decimals=quote.price_decimals,
             bid=quote.bid,
             ask=quote.ask,
-            change_pct=quote.change_pct,
+            last=quote.last,
+            change_pct=(
+                percentage_change(quote.last, quote.previous_close)
+                if quote.previous_close is not None
+                else quote.change_pct
+            ),
+            ath_label=quote.ath_label,
+            ath_distance_pct=ath_distance(quote.ath_last, quote.ath_high),
         )
         for quote in snapshot.quotes
     ]

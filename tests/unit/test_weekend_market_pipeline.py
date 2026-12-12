@@ -3,9 +3,14 @@ from datetime import UTC, datetime
 import pytest
 
 from daily_dash.config import WeekendMarketSourceSet, WeekendMarketsProfile
-from daily_dash.contracts import RawWeekendMarketQuote, RawWeekendMarketSnapshot
+from daily_dash.contracts import (
+    MarketGroup,
+    RawWeekendMarketQuote,
+    RawWeekendMarketSnapshot,
+)
 from daily_dash.pipelines.weekend_markets import run_weekend_markets_pipeline
 from daily_dash.presentation.weekend_markets import render_weekend_markets_report
+from daily_dash.processing.weekend_markets import process_weekend_market_snapshot
 from daily_dash.storage import JsonFileWeekendMarketSnapshotStore
 
 
@@ -114,3 +119,60 @@ def test_weekend_markets_pipeline_fails_when_all_quotes_are_unavailable(tmp_path
             run_id="run-empty",
             now=datetime(2026, 8, 29, 8, 30, tzinfo=UTC),
         )
+
+
+def test_weekend_renderer_groups_crypto_and_keeps_move_rows_within_33_columns() -> None:
+    profile = WeekendMarketsProfile.model_validate(
+        {
+            "profile_id": "markets-weekend",
+            "pipeline": "markets-weekend",
+            "source_set": "markets-weekend",
+            "presentation": {"title": "Weekend Markets (IG)"},
+        }
+    )
+    snapshot = RawWeekendMarketSnapshot(
+        run_id="render-crypto",
+        source_set="markets-weekend",
+        retrieved_at=datetime(2026, 8, 29, 8, 30, tzinfo=UTC),
+        quotes=[
+            RawWeekendMarketQuote(
+                quote_id="btc",
+                name="BTC",
+                url="https://finance.yahoo.com/quote/BTC-USD",
+                symbol="BTC-USD",
+                group=MarketGroup.CRYPTO,
+                last=60_000.0,
+                previous_close=60_000 / 1.0125,
+                ath_label="Bitcoin",
+                ath_last=60_000.0,
+                ath_high=60_000 / 0.8766,
+            ),
+            RawWeekendMarketQuote(
+                quote_id="eth",
+                name="ETH",
+                url="https://finance.yahoo.com/quote/ETH-USD",
+                symbol="ETH-USD",
+                group=MarketGroup.CRYPTO,
+                last=3_000.0,
+                previous_close=3_000 / 0.985,
+            ),
+        ],
+    )
+
+    report = process_weekend_market_snapshot(snapshot, profile_id=profile.profile_id)
+    artifact = render_weekend_markets_report(report, profile)
+
+    assert "*Crypto*" in artifact.content
+    assert "*BTC* 60000.00\nΔ +1.25% 🟢" in artifact.content
+    assert "*ETH* 3000.00\nΔ -1.50% 🔴" in artifact.content
+    assert "*Distance to ATH*\nBitcoin -12.34%" in artifact.content
+    crypto_lines = (
+        artifact.content.split("*Crypto*\n\n", 1)[1]
+        .split("\n\n*Distance to ATH*", 1)[0]
+        .splitlines()
+    )
+    assert all(_display_width(line) <= 33 for line in crypto_lines)
+
+
+def _display_width(line: str) -> int:
+    return len(line.replace("🟢", "  ").replace("🔴", "  "))
