@@ -3,8 +3,15 @@ from __future__ import annotations
 from zoneinfo import ZoneInfo
 
 from daily_dash.config import WeekendMarketsProfile
-from daily_dash.contracts import ArtifactFormat, ReportArtifact, WeekendMarketReportData
+from daily_dash.contracts import (
+    ArtifactFormat,
+    MarketGroup,
+    ReportArtifact,
+    WeekendMarketReportData,
+)
 from daily_dash.presentation.indicator import format_move_indicator, format_move_value
+
+_CRYPTO_HEADING_SOURCE = "yfinance"
 
 
 def _number(value: float | None, decimals: int) -> str:
@@ -59,7 +66,10 @@ def render_weekend_markets_report(
         )
     }
     for group, quotes in grouped_quotes.items():
-        lines.extend([f"*{group.value.title()}*", ""])
+        heading = group.value.title()
+        if group == MarketGroup.CRYPTO:
+            heading = f"{heading} ({_CRYPTO_HEADING_SOURCE})"
+        lines.extend([f"*{heading}*", ""])
         for quote in quotes:
             indicator = format_move_indicator(
                 quote.change_pct,
