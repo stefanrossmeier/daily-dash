@@ -162,16 +162,17 @@ def test_weekend_renderer_groups_crypto_and_keeps_move_rows_within_33_columns() 
     report = process_weekend_market_snapshot(snapshot, profile_id=profile.profile_id)
     artifact = render_weekend_markets_report(report, profile)
 
-    assert "*Crypto*" in artifact.content
+    assert "*Crypto (yfinance)*" in artifact.content
     assert "*BTC* 60000.00\nΔ +1.25% 🟢" in artifact.content
     assert "*ETH* 3000.00\nΔ -1.50% 🔴" in artifact.content
     assert "*Distance to ATH*\nBitcoin -12.34%" in artifact.content
     crypto_lines = (
-        artifact.content.split("*Crypto*\n\n", 1)[1]
+        artifact.content.split("*Crypto (yfinance)*\n\n", 1)[1]
         .split("\n\n*Distance to ATH*", 1)[0]
         .splitlines()
     )
     assert all(_display_width(line) <= 33 for line in crypto_lines)
+    assert all(_display_width(line) <= 33 for line in artifact.content.splitlines())
 
 
 def _display_width(line: str) -> int:
