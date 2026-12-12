@@ -60,13 +60,15 @@ def test_weekday_market_schedule_skips_weekend() -> None:
 
 def test_weekend_market_schedule_contains_only_weekend_slots() -> None:
     schedule = REGISTRY.schedules["markets-weekend"]
+    assert schedule.days == ["SAT", "SUN"]
+    assert schedule.slots_local == ["08:30", "11:30", "14:30", "17:30", "20:30"]
     current, previous = scheduled_slots_before_or_at(
         schedule,
         datetime(2026, 8, 30, 20, 31, tzinfo=BERLIN),
     )
 
     assert current == datetime(2026, 8, 30, 20, 30, tzinfo=BERLIN)
-    assert previous == datetime(2026, 8, 30, 10, 30, tzinfo=BERLIN)
+    assert previous == datetime(2026, 8, 30, 17, 30, tzinfo=BERLIN)
 
 
 def test_windmill_specs_come_from_registry() -> None:
@@ -75,7 +77,16 @@ def test_windmill_specs_come_from_registry() -> None:
     assert specs["news_top_0600"]["schedule"] == "0 0 6 * * *"
     assert specs["markets_0805"]["schedule"] == "0 5 8 * * MON,TUE,WED,THU,FRI"
     assert specs["markets_0805"]["script_path"] == "f/daily_dash/markets"
-    assert specs["markets_weekend_1030"]["schedule"] == "0 30 10 * * SAT,SUN"
-    assert specs["markets_weekend_2030"]["script_path"] == "f/daily_dash/markets_weekend"
+    weekend_specs = {
+        "markets_weekend_0830": "0 30 8 * * SAT,SUN",
+        "markets_weekend_1130": "0 30 11 * * SAT,SUN",
+        "markets_weekend_1430": "0 30 14 * * SAT,SUN",
+        "markets_weekend_1730": "0 30 17 * * SAT,SUN",
+        "markets_weekend_2030": "0 30 20 * * SAT,SUN",
+    }
+    assert {name: specs[name]["schedule"] for name in weekend_specs} == weekend_specs
+    assert all(
+        specs[name]["script_path"] == "f/daily_dash/markets_weekend" for name in weekend_specs
+    )
     assert specs["yields_1003"]["schedule"] == "0 3 10 * * MON,TUE,WED,THU,FRI"
     assert specs["yields_1803"]["script_path"] == "f/daily_dash/yields"

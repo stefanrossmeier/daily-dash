@@ -5,19 +5,28 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from daily_dash.contracts.market import MarketGroup
+
 
 class RawWeekendMarketQuote(BaseModel):
-    """Raw quote facts retrieved from one public IG weekend market page."""
+    """Raw quote facts retrieved from a configured weekend market provider."""
 
     model_config = ConfigDict(extra="forbid")
 
     quote_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     url: str = Field(min_length=1)
+    symbol: str | None = None
+    group: MarketGroup | None = None
     price_decimals: int = Field(default=2, ge=0, le=8)
     bid: float | None = None
     ask: float | None = None
+    last: float | None = None
+    previous_close: float | None = None
     change_pct: float | None = None
+    ath_label: str | None = None
+    ath_last: float | None = None
+    ath_high: float | None = None
     error: str | None = None
 
 
@@ -39,10 +48,15 @@ class WeekendMarketQuote(BaseModel):
 
     quote_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
+    symbol: str | None = None
+    group: MarketGroup | None = None
     price_decimals: int = Field(default=2, ge=0, le=8)
     bid: float | None = None
     ask: float | None = None
+    last: float | None = None
     change_pct: float | None = None
+    ath_label: str | None = None
+    ath_distance_pct: float | None = None
 
 
 class WeekendMarketReportData(BaseModel):

@@ -9,8 +9,17 @@ from typing import Protocol
 
 import httpx
 
-from daily_dash.config import WeekendMarketQuoteConfig, WeekendMarketSourceSet
-from daily_dash.contracts import RawWeekendMarketQuote, RawWeekendMarketSnapshot
+from daily_dash.config import (
+    MarketAssetConfig,
+    MarketSourceSet,
+    WeekendMarketQuoteConfig,
+    WeekendMarketSourceSet,
+)
+from daily_dash.contracts import (
+    RawMarketSnapshot,
+    RawWeekendMarketQuote,
+    RawWeekendMarketSnapshot,
+)
 
 _NEXT_DATA_RE = re.compile(
     r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
@@ -32,6 +41,16 @@ class WeekendMarketRetriever(Protocol):
         run_id: str,
         retrieved_at: datetime,
     ) -> RawWeekendMarketSnapshot: ...
+
+
+class MarketDataRetriever(Protocol):
+    def retrieve(
+        self,
+        source_set: MarketSourceSet,
+        *,
+        run_id: str,
+        retrieved_at: datetime,
+    ) -> RawMarketSnapshot: ...
 
 
 def _to_float(value: object) -> float | None:
@@ -190,6 +209,8 @@ class IgWeekendMarketRetriever:
                 client.close()
 
     def _retrieve_quote(self, quote: WeekendMarketQuoteConfig) -> RawWeekendMarketQuote:
+        if quote.url is None:
+            raise ValueError(f"IG weekend source {quote.id!r} has no URL")
         url = str(quote.url)
         try:
             markup = self._fetch(url)
@@ -227,10 +248,119 @@ class IgWeekendMarketRetriever:
         run_id: str,
         retrieved_at: datetime,
     ) -> RawWeekendMarketSnapshot:
-        quotes = [self._retrieve_quote(quote) for quote in source_set.quotes if quote.enabled]
+        quotes = [
+            self._retrieve_quote(quote)
+            for quote in source_set.quotes
+            if quote.enabled and source_set.provider_for(quote) == "ig-weekend"
+        ]
         return RawWeekendMarketSnapshot(
             run_id=run_id,
             source_set=source_set.source_set_id,
             retrieved_at=retrieved_at,
             quotes=quotes,
+        )
+
+
+class YahooWeekendMarketRetriever:
+    """Retrieve Yahoo Finance instruments for the mixed weekend source set."""
+
+    def __init__(self, retriever: MarketDataRetriever) -> None:
+        self._retriever = retriever
+
+    def retrieve(
+        self,
+        source_set: WeekendMarketSourceSet,
+        *,
+        run_id: str,
+        retrieved_at: datetime,
+    ) -> list[RawWeekendMarketQuote]:
+        configured = [
+            quote
+            for quote in source_set.quotes
+            if quote.enabled and source_set.provider_for(quote) == "yfinance"
+        ]
+        if not configured:
+            return []
+
+        assets: list[MarketAssetConfig] = []
+        for quote in configured:
+            if quote.symbol is None or quote.group is None:
+                raise ValueError(f"Yahoo Finance source {quote.id!r} is missing symbol or group")
+            assets.append(
+                MarketAssetConfig(
+                    id=quote.id,
+                    name=quote.name,
+                    symbol=quote.symbol,
+                    group=quote.group,
+                    price_decimals=quote.price_decimals,
+                    enabled=quote.enabled,
+                    ath=quote.ath,
+                )
+            )
+        market_source_set = MarketSourceSet(
+            source_set_id=source_set.source_set_id,
+            assets=assets,
+        )
+        market_snapshot: RawMarketSnapshot = self._retriever.retrieve(
+            market_source_set,
+            run_id=run_id,
+            retrieved_at=retrieved_at,
+        )
+        raw_by_id = {asset.asset_id: asset for asset in market_snapshot.assets}
+
+        results: list[RawWeekendMarketQuote] = []
+        for quote in configured:
+            raw = raw_by_id[quote.id]
+            errors = [value for value in (raw.error, raw.ath_error) if value is not None]
+            results.append(
+                RawWeekendMarketQuote(
+                    quote_id=quote.id,
+                    name=quote.name,
+                    url=f"https://finance.yahoo.com/quote/{quote.symbol}",
+                    symbol=quote.symbol,
+                    group=quote.group,
+                    price_decimals=quote.price_decimals,
+                    last=raw.last,
+                    previous_close=raw.previous_close,
+                    ath_label=raw.ath_label,
+                    ath_last=raw.ath_last,
+                    ath_high=raw.ath_high,
+                    error="; ".join(errors) if errors else None,
+                )
+            )
+        return results
+
+
+class MixedWeekendMarketRetriever:
+    """Retrieve IG weekend pages and Yahoo Finance crypto in source-set order."""
+
+    def __init__(
+        self, ig_retriever: IgWeekendMarketRetriever, yahoo_retriever: MarketDataRetriever
+    ) -> None:
+        self._ig_retriever = ig_retriever
+        self._yahoo_retriever = YahooWeekendMarketRetriever(yahoo_retriever)
+
+    def retrieve(
+        self,
+        source_set: WeekendMarketSourceSet,
+        *,
+        run_id: str,
+        retrieved_at: datetime,
+    ) -> RawWeekendMarketSnapshot:
+        ig_snapshot = self._ig_retriever.retrieve(
+            source_set, run_id=run_id, retrieved_at=retrieved_at
+        )
+        yahoo_quotes = self._yahoo_retriever.retrieve(
+            source_set, run_id=run_id, retrieved_at=retrieved_at
+        )
+        quotes_by_id = {quote.quote_id: quote for quote in [*ig_snapshot.quotes, *yahoo_quotes]}
+        return RawWeekendMarketSnapshot(
+            run_id=run_id,
+            source_set=source_set.source_set_id,
+            retrieved_at=retrieved_at,
+            quotes=[
+                quotes_by_id[quote.id]
+                for quote in source_set.quotes
+                if quote.enabled and quote.id in quotes_by_id
+            ],
         )

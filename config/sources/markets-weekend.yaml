@@ -33,3 +33,19 @@ quotes:
     name: EUR/USD
     url: https://www.ig.com/de/indizes/markets-indizes/wochenend-eurusd
     price_decimals: 5
+
+  - id: btc
+    name: BTC
+    provider: yfinance
+    symbol: BTC-USD
+    group: crypto
+    ath:
+      symbol: BTC-USD
+      period: max
+      label: Bitcoin
+
+  - id: eth
+    name: ETH
+    provider: yfinance
+    symbol: ETH-USD
+    group: crypto
