@@ -1,7 +1,7 @@
 {
   "repository": "stefanrossmeier/llm-gateway",
-  "tag": "v0.1.0a7",
-  "version": "0.1.0a7",
-  "manifest_url": "https://github.com/stefanrossmeier/llm-gateway/releases/download/v0.1.0a7/0.1.0a7.json",
-  "manifest_sha256": "3dc9fc1b1a8dd4f57f00b21b4328a37591b5e098ebc87e28378341ea6cd0de24"
+  "tag": "v0.1.0a8",
+  "version": "0.1.0a8",
+  "manifest_url": "https://github.com/stefanrossmeier/llm-gateway/releases/download/v0.1.0a8/0.1.0a8.json",
+  "manifest_sha256": "841bb1017c8a7b8a64ee69b3b76f7b234317c26e09b917806b6308b64fb6b6cc"
 }
