@@ -77,20 +77,13 @@ def render_weekend_markets_report(
             )
             lines.extend(
                 [
-                    f"*{quote.name}* {_number(quote.last, quote.price_decimals)}",
-                    f"Δ {format_move_value(quote.change_pct)} {indicator}".rstrip(),
+                    (
+                        f"*{quote.name}* {_number(quote.last, quote.price_decimals)} · "
+                        f"{format_move_value(quote.change_pct)} {indicator}"
+                    ).rstrip(),
                     "",
                 ]
             )
-
-        ath_quotes = [quote for quote in quotes if quote.ath_distance_pct is not None]
-        if ath_quotes:
-            lines.extend(["*Distance to ATH*"])
-            lines.extend(
-                f"{quote.ath_label or quote.name} {_number(quote.ath_distance_pct, 2)}%"
-                for quote in ath_quotes
-            )
-            lines.append("")
 
     if report.issues and profile.presentation.data_issue_limit > 0:
         displayed = report.issues[: profile.presentation.data_issue_limit]
