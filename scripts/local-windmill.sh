@@ -47,6 +47,16 @@ case "$1" in
   rebuild)
     dc build --no-cache windmill_worker_dailydash
     dc up -d --no-deps --force-recreate windmill_worker_dailydash
+    if schedules_json="$(cd "$ROOT" && "$ROOT/scripts/wmill.sh" schedule list --json)"; then
+      if drift="$(cd "$ROOT" && printf '%s' "$schedules_json" | env -u PYTHONPATH uv run --no-sync python "$ROOT/scripts/check-windmill-schedule-drift.py" 2>&1)"; then
+        echo "PASS: $drift"
+      else
+        echo "WARNING: schedule drift detected or check failed" >&2
+        printf '%s\n' "$drift" >&2
+      fi
+    else
+      echo "WARNING: schedule drift check could not query Windmill" >&2
+    fi
     ;;
   status)
     dc ps
