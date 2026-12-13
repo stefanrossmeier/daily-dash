@@ -6,4 +6,3 @@ script_path: f/daily_dash/markets_weekend
 is_flow: true
 args: {}
 no_flow_overlap: true
-

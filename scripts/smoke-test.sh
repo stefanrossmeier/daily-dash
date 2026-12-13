@@ -114,7 +114,11 @@ fi
 deadline=$((SECONDS + GATEWAY_TIMEOUT))
 
 # ------------------------------------------------------------- 4. schedules
-schedules_json="$("$ROOT/scripts/wmill.sh" schedule list --json 2>/dev/null || echo '[]')"
+schedule_query_ok=true
+if ! schedules_json="$("$ROOT/scripts/wmill.sh" schedule list --json)"; then
+  schedule_query_ok=false
+  schedules_json='[]'
+fi
 schedule_count="$(printf '%s' "$schedules_json" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
 # Only daily-dash's own schedules are gated: other projects sharing the
 # Windmill workspace (e.g. f/ai_dash) may legitimately keep disabled drafts.
@@ -128,6 +132,14 @@ if [[ -z "$disabled" ]]; then
   ok "all schedules enabled"
 else
   fail "disabled schedules: $(echo "$disabled" | tr '\n' ' ')"
+fi
+if [[ "$schedule_query_ok" != true ]]; then
+  fail "schedule drift check could not query Windmill"
+elif drift="$(printf '%s' "$schedules_json" | env -u PYTHONPATH uv run --no-sync python "$ROOT/scripts/check-windmill-schedule-drift.py" 2>&1)"; then
+  ok "$drift"
+else
+  fail "schedule drift detected or check failed"
+  printf '%s\n' "$drift" >&2
 fi
 
 # ------------------------------------------- 5. job-path git against data repo
