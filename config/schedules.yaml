@@ -45,7 +45,7 @@ schedules:
     flow_path: f/daily_dash/markets
     timezone: Europe/Berlin
     days: [MON, TUE, WED, THU, FRI]
-    slots_local: ["07:00", "09:30", "11:20", "14:30", "15:40", "17:30", "19:00", "22:00"]
+    slots_local: ["08:05", "09:30", "11:20", "14:30", "15:40", "17:30", "19:00", "22:00"]
 
   markets-weekend:
     schedule_id: markets-weekend

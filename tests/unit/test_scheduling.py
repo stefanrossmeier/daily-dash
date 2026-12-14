@@ -50,7 +50,7 @@ def test_explicit_window_override_is_reproducible() -> None:
 def test_weekday_market_schedule_skips_weekend() -> None:
     schedule = REGISTRY.schedules["markets"]
     assert schedule.slots_local == [
-        "07:00",
+        "08:05",
         "09:30",
         "11:20",
         "14:30",
@@ -64,7 +64,7 @@ def test_weekday_market_schedule_skips_weekend() -> None:
         datetime(2026, 8, 31, 8, 6, tzinfo=BERLIN),
     )
 
-    assert current == datetime(2026, 8, 31, 7, 0, tzinfo=BERLIN)
+    assert current == datetime(2026, 8, 31, 8, 5, tzinfo=BERLIN)
     assert previous == datetime(2026, 8, 28, 22, 0, tzinfo=BERLIN)
 
 
@@ -85,8 +85,8 @@ def test_windmill_specs_come_from_registry() -> None:
     specs = windmill_schedule_specs(REGISTRY)
 
     assert specs["news_top_0600"]["schedule"] == "0 0 6 * * *"
-    assert specs["markets_0700"]["schedule"] == "0 0 7 * * MON,TUE,WED,THU,FRI"
-    assert specs["markets_0700"]["script_path"] == "f/daily_dash/markets"
+    assert specs["markets_0805"]["schedule"] == "0 5 8 * * MON,TUE,WED,THU,FRI"
+    assert specs["markets_0805"]["script_path"] == "f/daily_dash/markets"
     weekend_specs = {
         "markets_weekend_0830": "0 30 8 * * SAT,SUN",
         "markets_weekend_1130": "0 30 11 * * SAT,SUN",

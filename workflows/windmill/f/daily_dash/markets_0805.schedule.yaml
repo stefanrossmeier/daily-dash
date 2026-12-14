@@ -1,5 +1,5 @@
-summary: DailyDash markets 07:00
-schedule: 0 0 7 * * MON,TUE,WED,THU,FRI
+summary: DailyDash markets 08:05
+schedule: 0 5 8 * * MON,TUE,WED,THU,FRI
 timezone: Europe/Berlin
 enabled: true
 script_path: f/daily_dash/markets
