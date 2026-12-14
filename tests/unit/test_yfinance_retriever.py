@@ -1,8 +1,25 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
-from daily_dash.config import MarketSourceSet
+from daily_dash.config import MarketSourceSet, load_market_source_set
 from daily_dash.retrieval.markets import YahooFinanceRetriever
+
+
+def test_markets_source_set_places_copper_after_silver_before_btc() -> None:
+    root = Path(__file__).resolve().parents[2]
+    source_set = load_market_source_set(root / "config/sources/markets.yaml")
+    asset_ids = [asset.id for asset in source_set.assets]
+    silver_index = asset_ids.index("silver")
+
+    assert asset_ids[silver_index : silver_index + 3] == ["silver", "copper", "btc"]
+
+    copper = source_set.assets[silver_index + 1]
+    assert copper.name == "Copper"
+    assert copper.symbol == "HG=F"
+    assert copper.group == "commodities"
+    assert copper.price_decimals == 2
+    assert copper.ath is None
 
 
 class FakeSeries:

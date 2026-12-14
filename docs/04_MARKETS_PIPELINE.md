@@ -179,6 +179,8 @@ Bitcoin      -36.86%
 
 These values document one successful real-data execution. They are not fixtures or expected future market values.
 
+The current weekday markets universe includes Copper (`HG=F`) directly after Silver and before BTC; the historical sample above predates its addition.
+
 Tests should verify calculations, contracts, fallback behavior, rendering rules, and error handling using deterministic test data.
 
 ## Security

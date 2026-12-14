@@ -118,6 +118,12 @@ assets:
     symbol: SI=F
     group: commodities
 
+  - id: copper
+    name: Copper
+    symbol: HG=F
+    group: commodities
+    price_decimals: 2
+
   - id: btc
     name: BTC
     symbol: BTC-USD

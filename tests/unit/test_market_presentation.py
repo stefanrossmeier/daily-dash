@@ -95,6 +95,47 @@ def test_market_report_preserves_legacy_presentation_elements() -> None:
     assert "⚠️ Data issues" in artifact.content
 
 
+def test_market_report_keeps_copper_between_silver_and_btc_within_width_budget() -> None:
+    report = MarketReportData(
+        run_id="run-1",
+        profile="markets",
+        generated_at=datetime(2026, 8, 26, 18, 0, tzinfo=UTC),
+        assets=[
+            ProcessedMarketAsset(
+                asset_id="silver",
+                name="Silver",
+                symbol="SI=F",
+                group=MarketGroup.COMMODITIES,
+                last=68.08,
+                change_pct=-1.7,
+            ),
+            ProcessedMarketAsset(
+                asset_id="copper",
+                name="Copper",
+                symbol="HG=F",
+                group=MarketGroup.COMMODITIES,
+                last=5.37,
+                change_pct=0.25,
+            ),
+            ProcessedMarketAsset(
+                asset_id="btc",
+                name="BTC",
+                symbol="BTC-USD",
+                group=MarketGroup.CRYPTO,
+                last=78771.56,
+                change_pct=0.31,
+            ),
+        ],
+    )
+
+    artifact = render_markets_report(report, _profile())
+    table_lines = artifact.content.split("```\n", 1)[1].split("\n```", 1)[0].splitlines()
+    rows = table_lines[2:]
+
+    assert [row.split()[0] for row in rows] == ["Silver", "Copper", "BTC"]
+    assert max(_display_width(row) for row in rows) <= 33
+
+
 def _display_width(line: str) -> int:
     return len(line.replace("🟢", "  ").replace("🔴", "  "))
 
