@@ -12,6 +12,7 @@
 #      sanitized environment (catches the 'dubious ownership' regression
 #      that silently stopped all Telegram delivery after a rebuild)
 #   6. no failed jobs are recorded in the worker log since its start
+#   7. the worker has sufficient PID headroom and few zombies
 #
 # Usage: ./scripts/smoke-test.sh
 # Environment: DAILY_DASH_WINDMILL_DIR (default: ../daily-dash-windmill-local)
@@ -184,6 +185,14 @@ else
 fi
 if (( data_warnings > 0 )); then
   echo "WARN: $data_warnings data-availability failure(s) (empty upstream feeds; not infrastructure)"
+fi
+
+# ------------------------------------------------------------- 7. PID budget
+if pid_budget="$(dc exec -T windmill_worker_dailydash \
+  /opt/daily-dash/.venv/bin/python - < "$ROOT/scripts/check-worker-pid-budget.py" 2>&1)"; then
+  ok "PID budget: $pid_budget"
+else
+  fail "PID budget: $pid_budget"
 fi
 
 # ------------------------------------------------------------------ result

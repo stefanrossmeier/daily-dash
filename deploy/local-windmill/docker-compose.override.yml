@@ -12,7 +12,9 @@ services:
     mem_limit: 2g
     memswap_limit: 2g
     cpus: '1.0'
-    pids_limit: 256
+    # Orphaned git children exhausted the old 256 PID budget.
+    init: true
+    pids_limit: 1024
     networks: [default, gateway]
 
     environment:
