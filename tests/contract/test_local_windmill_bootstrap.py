@@ -20,6 +20,8 @@ def test_local_windmill_template_contains_dailydash_services() -> None:
     worker = services["windmill_worker_dailydash"]
     assert "daily_dash_model_gateway" not in services
     assert worker["build"]["dockerfile"] == "deploy/example/windmill-worker.Dockerfile"
+    assert worker["init"] is True
+    assert worker["pids_limit"] == 1024
     assert "DAILY_DASH_GATEWAY_URL=http://daily-dash-llm-gateway:8080" in worker["environment"]
     assert not any("OPENROUTER" in value for value in worker["environment"])
 
