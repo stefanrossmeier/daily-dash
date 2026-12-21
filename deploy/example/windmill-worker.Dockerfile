@@ -29,12 +29,14 @@ RUN uv sync \
     --no-dev \
     --python 3.12
 
-# Dedicated shell/Python jobs do not use Kubernetes, AWS, npm or bundled
+# Dedicated shell/Python jobs do not use Go, Docker, Helm,
+# Kubernetes, AWS, npm or bundled
 # example dependency caches. Removing them removes their vulnerable copies;
 # it does not suppress scanner findings. Windmill, nsjail, bash and uv remain.
 RUN rm -rf /usr/local/aws-cli /usr/local/bin/aws /usr/local/bin/aws_completer \
       /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx \
       /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/local/go /usr/local/bin/docker /usr/local/bin/helm \
       /kubectl /usr/local/bin/kubectl /usr/local/bin/crane \
       /tmp/windmill/cache_nomount /tmp/windmill/cache/uv \
     && uv cache clean
