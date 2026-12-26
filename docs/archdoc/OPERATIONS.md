@@ -13,8 +13,8 @@ Source Basis: README scan, scripts, Compose files, workflow definitions, code sc
 
 ## Runtime Overview
 
-Gateway release update (2026-11-25): `deploy/llm-gateway-release.json` pins
-`0.1.0a4`. The dedicated gateway and credential-free egress proxy use its verified
+Gateway release pin: `deploy/llm-gateway-release.json` pins
+`0.1.0a11`. The dedicated gateway and credential-free egress proxy use its verified
 immutable image, retaining project-owned state, model aliases and credentials.
 The worker uses the owned internal gateway network; no published host port is
 required. `scripts/smoke-test.sh` verifies the release version on authenticated

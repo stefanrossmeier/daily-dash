@@ -183,7 +183,7 @@ git diff --check
 
 ## Model and cost discipline
 
-The independently deployed LLM Gateway is pinned to `0.1.0a4` in
+The independently deployed LLM Gateway is pinned to `0.1.0a11` in
 [`deploy/llm-gateway-release.json`](deploy/llm-gateway-release.json). Verify the
 release manifest and platform archive, then deploy the immutable image for both
 gateway and egress proxy while preserving this project's ledger and secrets.

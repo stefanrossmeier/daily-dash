@@ -1,7 +1,7 @@
 # Implementation Plan: France yields and Germany-France spreads
 
 **Feature Branch**: `001-developer-t-004d1769`
-**Kanban root**: `t_004d1769` · Board: Conrad developer workflow
+**Kanban root**: `t_004d1769`
 
 ## Technical Context
 
