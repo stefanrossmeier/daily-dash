@@ -164,4 +164,4 @@ content for every pre-existing line.
 
 ## Traceability
 
-Kanban task: `t_004d1769` (Conrad developer board).
+Kanban task: `t_004d1769`.

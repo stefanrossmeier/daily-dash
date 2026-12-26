@@ -169,3 +169,5 @@ with meaningful exploit detail. Follow [`SECURITY.md`](SECURITY.md).
 ## Conduct
 
 Participation is governed by [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
+See the [pull request policy](.github/PULL_REQUEST_POLICY.md) for contribution disclosures.
