@@ -26,3 +26,5 @@
 - [ ] no credentials, private report data, local `.env`, runtime state, caches, or generated dependency folders are included
 - [ ] Telegram/presentation output contains reader-facing information rather than internal ranking/model diagnostics
 - [ ] production ordering remains `run -> persist -> deliver`
+
+AI disclosure: <!-- Replace this comment with Human-only or a brief description of how AI contributed. -->
